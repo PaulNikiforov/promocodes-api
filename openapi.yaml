@@ -1,0 +1,523 @@
+openapi: 3.0.3
+info:
+  title: Promo Code API
+  version: 1.0.0
+  description: |-
+    REST API for managing promo codes and their activations.
+
+    ## Swagger Authorization
+
+    Use the **Authorize** button in Swagger UI and fill both fields:
+
+    - **Client API Key**: used for `POST /api/promocodes/{id}/activations`
+    - **Admin API Key**: used for promo code management endpoints and activation listing
+
+    After that, Swagger UI will send the correct `X-API-Key` header automatically for each protected operation.
+
+    In development mode, Swagger UI auto-fills separate dev-only keys for both schemes.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+tags:
+  - name: Promocodes
+  - name: Activations
+paths:
+  /api/promocodes:
+    post:
+      tags:
+        - Promocodes
+      summary: Create promo code
+      description: Requires the Admin API Key via Swagger UI authorization.
+      operationId: createPromocode
+      security:
+        - AdminApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePromocodeRequest'
+      responses:
+        '201':
+          description: Promo code created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promocode'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin API key required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Promo code with the same code already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Promocodes
+      summary: List promo codes
+      description: Requires the Admin API Key via Swagger UI authorization.
+      operationId: listPromocodes
+      security:
+        - AdminApiKeyAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number, must be a positive integer
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Page size, must be a positive integer no greater than 100
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Paginated promo code list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromocodeListResponse'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin API key required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/promocodes/{id}:
+    get:
+      tags:
+        - Promocodes
+      summary: Get promo code by id
+      description: Requires the Admin API Key via Swagger UI authorization.
+      operationId: getPromocodeById
+      security:
+        - AdminApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PromocodeId'
+      responses:
+        '200':
+          description: Promo code details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promocode'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin API key required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Promo code not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Promocodes
+      summary: Deactivate promo code
+      description: Requires the Admin API Key via Swagger UI authorization.
+      operationId: deactivatePromocode
+      security:
+        - AdminApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PromocodeId'
+      responses:
+        '204':
+          description: Promo code deactivated, or already inactive
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin API key required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Promo code not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/promocodes/{id}/activations:
+    post:
+      tags:
+        - Activations
+      summary: Activate promo code
+      description: Requires the Client API Key via Swagger UI authorization. The backend also accepts the admin key, but Swagger uses the client key for this operation by default.
+      operationId: activatePromocode
+      security:
+        - ClientApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PromocodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivatePromocodeRequest'
+      responses:
+        '201':
+          description: Promo code activated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activation'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Promo code not found or deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email has already activated this promo code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Promo code expired or activation limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many activation attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Activations
+      summary: List activations for promo code
+      description: Requires the Admin API Key via Swagger UI authorization. Results are ordered by `activatedAt` descending, newest first.
+      operationId: listPromocodeActivations
+      security:
+        - AdminApiKeyAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PromocodeId'
+      responses:
+        '200':
+          description: Activation list for the promo code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationListResponse'
+        '401':
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Admin API key required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Promo code not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    ClientApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Client API key used by Swagger UI for promo code activation requests.
+    AdminApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Admin API key used by Swagger UI for promo code management and activation listing requests.
+  parameters:
+    PromocodeId:
+      name: id
+      in: path
+      required: true
+      description: Promo code UUID
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreatePromocodeRequest:
+      type: object
+      required:
+        - code
+        - discount
+        - maxActivations
+        - expiresAt
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9_-]+$'
+          example: SUMMER2026
+        discount:
+          type: integer
+          minimum: 1
+          maximum: 99
+          example: 15
+        maxActivations:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          example: 100
+        expiresAt:
+          type: string
+          format: date-time
+          description: Must be a future ISO 8601 timestamp with timezone offset
+          example: 2026-12-31T23:59:59.000Z
+    ActivatePromocodeRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+    Promocode:
+      type: object
+      required:
+        - id
+        - code
+        - discount
+        - maxActivations
+        - currentActivations
+        - expiresAt
+        - isActive
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        discount:
+          type: integer
+        maxActivations:
+          type: integer
+        currentActivations:
+          type: integer
+        expiresAt:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PromocodeListResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Promocode'
+        meta:
+          type: object
+          required:
+            - page
+            - limit
+            - total
+            - totalPages
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            totalPages:
+              type: integer
+              minimum: 0
+    Activation:
+      type: object
+      required:
+        - id
+        - promocodeId
+        - email
+        - discount
+        - activatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        promocodeId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        discount:
+          type: integer
+        activatedAt:
+          type: string
+          format: date-time
+    ActivationListItem:
+      type: object
+      required:
+        - id
+        - email
+        - activatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        activatedAt:
+          type: string
+          format: date-time
+    ActivationListResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivationListItem'
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+        - error
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: email: Invalid email
+        error:
+          type: string
+          example: Bad Request

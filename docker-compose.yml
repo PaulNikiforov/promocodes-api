@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: promocodes-db
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-promocodes}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-promocodes}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: promocodes-app
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-promocodes}
+      APP_PORT: ${APP_PORT:-3000}
+      API_KEY: ${API_KEY}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      JSON_BODY_LIMIT: ${JSON_BODY_LIMIT:-16kb}
+      ACTIVATION_RATE_LIMIT_WINDOW_MS: ${ACTIVATION_RATE_LIMIT_WINDOW_MS:-60000}
+      ACTIVATION_RATE_LIMIT_MAX: ${ACTIVATION_RATE_LIMIT_MAX:-5}
+      NODE_ENV: production
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
